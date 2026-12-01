@@ -359,6 +359,7 @@ export const translateDomains = [
   "FamilyRelationship",
   "Gender",
   "GenderIdentity",
+  "GoalDescription",
   "HospitalService",
   "IdentifierType",
   "InsuranceStatus",
