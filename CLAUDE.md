@@ -54,9 +54,9 @@ Run a single C# test with `dotnet test --filter "FullyQualifiedName~RouteBuilder
 
 The `default` test suite makes real calls to the Orchestrate API. Tests need a repo-root `.env` file (gitignored, `.env.example` is the template) with at least `ORCHESTRATE_API_KEY`. Python and TypeScript load it with dotenv. C# walks up from the test binary to find it.
 
-Two suites exist, `default` and `e2e`. The `e2e` suite uses the shared Identity test deployment for record operations, Identity Lite for `validateMatch`, and the Local Hashing Service on port 7002. See `CONTRIBUTING.md` and `.env.example` for test configuration and `https://orchestrate.docs.careevolution.com/identity/local_hash/hosting.html` for starting the container.
+Two suites exist, `default` and `e2e`. The `e2e` suite additionally needs the Local Hashing Service running as a Docker container on port 7002, plus the identity variables `ORCHESTRATE_IDENTITY_API_KEY`, `ORCHESTRATE_IDENTITY_METRICS_KEY`, `ORCHESTRATE_IDENTITY_URL`, and `ORCHESTRATE_IDENTITY_LOCAL_HASHING_URL`. See `https://orchestrate.docs.careevolution.com/identity/local_hash/hosting.html` for starting the container.
 
-C# live tests self-skip when their required environment variables are missing or the local service is unreachable (`LiveFactAttribute` / `LiveTheoryAttribute` in `tests/.../Helpers/LiveTestAttributes.cs`). The live v1 monitoring tests require a metrics key and skip on the shared deployment.
+C# live tests self-skip when their required environment variables are missing or the local service is unreachable (`LiveFactAttribute` / `LiveTheoryAttribute` in `tests/.../Helpers/LiveTestAttributes.cs`). Python and TS tests do not skip, so a missing key surfaces as a failure.
 
 ## Architecture
 

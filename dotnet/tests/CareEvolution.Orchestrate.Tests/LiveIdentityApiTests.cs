@@ -223,8 +223,7 @@ public sealed class LiveIdentityApiTests : IDisposable
     public async Task MonitoringIdentifierMetricsShouldHaveMetrics()
     {
         await CreateRandomRecordAsync();
-        var monitoring = LiveClients.CreateIdentityMonitoringApi(_httpClient);
-        var response = await monitoring.IdentifierMetricsAsync();
+        var response = await _api.Monitoring.IdentifierMetricsAsync();
 
         Assert.False(string.IsNullOrWhiteSpace(response.Refreshed));
         Assert.True(response.TotalRecordCount > 0);
@@ -245,8 +244,7 @@ public sealed class LiveIdentityApiTests : IDisposable
         await CreateRandomRecordAsync();
         await CreateRandomRecordAsync();
 
-        var monitoring = LiveClients.CreateIdentityMonitoringApi(_httpClient);
-        var response = await monitoring.OverlapMetricsAsync();
+        var response = await _api.Monitoring.OverlapMetricsAsync();
         Assert.NotNull(response.DatasourceOverlapRecords);
         Assert.Contains(
             response.DatasourceOverlapRecords,
@@ -262,8 +260,7 @@ public sealed class LiveIdentityApiTests : IDisposable
     [LiveFact(LiveTestEnvironment.IdentityApiKey, LiveTestEnvironment.IdentityUrl)]
     public async Task ValidateMatchSameDemographicShouldMatch()
     {
-        var statelessApi = LiveClients.CreateStatelessIdentityApi(_httpClient);
-        var response = await statelessApi.ValidateMatchAsync(Demographic, Demographic);
+        var response = await _api.ValidateMatchAsync(Demographic, Demographic);
 
         Assert.Equal("MATCH", response.Result);
         Assert.False(string.IsNullOrWhiteSpace(response.MatchReason));
@@ -285,10 +282,9 @@ public sealed class LiveIdentityApiTests : IDisposable
             Gender = "male",
             Email = "synthetic@example.test",
         };
-        var statelessApi = LiveClients.CreateStatelessIdentityApi(_httpClient);
         var response = reverseRecords
-            ? await statelessApi.ValidateMatchAsync(otherDemographic, Demographic)
-            : await statelessApi.ValidateMatchAsync(Demographic, otherDemographic);
+            ? await _api.ValidateMatchAsync(otherDemographic, Demographic)
+            : await _api.ValidateMatchAsync(Demographic, otherDemographic);
 
         Assert.Equal("NO_MATCH", response.Result);
         Assert.Null(response.MatchReason);
