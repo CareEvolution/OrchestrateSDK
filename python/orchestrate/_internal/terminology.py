@@ -415,6 +415,7 @@ TranslateDomains = Literal[
     "FamilyRelationship",
     "Gender",
     "GenderIdentity",
+    "GoalDescription",
     "HospitalService",
     "IdentifierType",
     "InsuranceStatus",

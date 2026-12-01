@@ -60,6 +60,7 @@ public static class TranslateDomains
     public const string FamilyRelationship = "FamilyRelationship";
     public const string Gender = "Gender";
     public const string GenderIdentity = "GenderIdentity";
+    public const string GoalDescription = "GoalDescription";
     public const string HospitalService = "HospitalService";
     public const string IdentifierType = "IdentifierType";
     public const string InsuranceStatus = "InsuranceStatus";
@@ -167,6 +168,7 @@ public static class TranslateDomains
         FamilyRelationship,
         Gender,
         GenderIdentity,
+        GoalDescription,
         HospitalService,
         IdentifierType,
         InsuranceStatus,
