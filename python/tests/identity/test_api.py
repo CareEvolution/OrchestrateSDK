@@ -1,3 +1,4 @@
+import os
 from typing import Union
 from uuid import uuid4
 
@@ -16,6 +17,10 @@ pytestmark = pytest.mark.e2e
 load_dotenv(override=True)
 
 _TEST_API = IdentityApi()
+_requires_metrics_key = pytest.mark.skipif(
+    not os.getenv("ORCHESTRATE_IDENTITY_METRICS_KEY"),
+    reason="Monitoring requires ORCHESTRATE_IDENTITY_METRICS_KEY",
+)
 
 _DEMOGRAPHIC = Demographic(
     first_name="John",
@@ -314,6 +319,7 @@ def test_remove_match_guidance_should_separate_persons() -> None:
     )
 
 
+@_requires_metrics_key
 def test_monitoring_identity_metrics_should_have_metrics():
     _create_random_record()
 
@@ -333,6 +339,7 @@ def test_monitoring_identity_metrics_should_have_metrics():
     assert response["sourceTotals"][0]["totalRecordCount"] > 0
 
 
+@_requires_metrics_key
 def test_monitoring_overlap_metrics_should_have_metrics():
     _create_random_record()
     _create_random_record()
@@ -352,8 +359,23 @@ def test_monitoring_overlap_metrics_should_have_metrics():
     assert response["datasourceOverlapRecords"][0]["overlapCount"] > 0
 
 
-def test_validate_match_same_demographic_should_match() -> None:
-    response = _TEST_API.validate_match(_DEMOGRAPHIC, _DEMOGRAPHIC)
+@pytest.fixture
+def stateless_api(monkeypatch: pytest.MonkeyPatch) -> IdentityApi:
+    api_key = os.getenv("ORCHESTRATE_API_KEY", "").strip()
+    if not api_key:
+        pytest.fail("validateMatch requires ORCHESTRATE_API_KEY")
+    monkeypatch.delenv("ORCHESTRATE_IDENTITY_METRICS_KEY", raising=False)
+    return IdentityApi(
+        url=os.getenv("ORCHESTRATE_TEST_STATELESS_IDENTITY_URL")
+        or "https://api.careevolutionapi.com/identitylite",
+        api_key=api_key,
+    )
+
+
+def test_validate_match_same_demographic_should_match(
+    stateless_api: IdentityApi,
+) -> None:
+    response = stateless_api.validate_match(_DEMOGRAPHIC, _DEMOGRAPHIC)
 
     assert response is not None
     assert response["result"] == "MATCH"
@@ -364,6 +386,7 @@ def test_validate_match_same_demographic_should_match() -> None:
 @pytest.mark.parametrize("reverse_records", [False, True])
 def test_validate_match_different_demographics_should_return_no_match_reason(
     reverse_records: bool,
+    stateless_api: IdentityApi,
 ) -> None:
     other_demographic = Demographic(
         first_name="SyntheticBeta",
@@ -378,7 +401,7 @@ def test_validate_match_different_demographics_should_return_no_match_reason(
         else (_DEMOGRAPHIC, other_demographic)
     )
 
-    response = _TEST_API.validate_match(first, second)
+    response = stateless_api.validate_match(first, second)
 
     assert response is not None
     assert response["result"] == "NO_MATCH"
