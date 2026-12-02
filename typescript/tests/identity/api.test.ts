@@ -234,8 +234,15 @@ describe.skipIf(!process.env.ORCHESTRATE_IDENTITY_METRICS_KEY)("Identity Metrics
 describe("validateMatch", () => {
   let statelessIdentityApi: IdentityApi;
   beforeAll(() => {
+    const apiKey = process.env.ORCHESTRATE_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error("validateMatch requires ORCHESTRATE_API_KEY");
+    }
     vi.stubEnv("ORCHESTRATE_IDENTITY_METRICS_KEY", undefined);
-    statelessIdentityApi = new IdentityApi({ url: process.env.ORCHESTRATE_TEST_STATELESS_IDENTITY_URL });
+    statelessIdentityApi = new IdentityApi({
+      url: process.env.ORCHESTRATE_TEST_STATELESS_IDENTITY_URL || "https://api.careevolutionapi.com/identitylite",
+      apiKey,
+    });
   });
   afterAll(() => vi.unstubAllEnvs());
 

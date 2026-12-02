@@ -361,8 +361,15 @@ def test_monitoring_overlap_metrics_should_have_metrics():
 
 @pytest.fixture
 def stateless_api(monkeypatch: pytest.MonkeyPatch) -> IdentityApi:
+    api_key = os.getenv("ORCHESTRATE_API_KEY", "").strip()
+    if not api_key:
+        pytest.fail("validateMatch requires ORCHESTRATE_API_KEY")
     monkeypatch.delenv("ORCHESTRATE_IDENTITY_METRICS_KEY", raising=False)
-    return IdentityApi(url=os.getenv("ORCHESTRATE_TEST_STATELESS_IDENTITY_URL") or None)
+    return IdentityApi(
+        url=os.getenv("ORCHESTRATE_TEST_STATELESS_IDENTITY_URL")
+        or "https://api.careevolutionapi.com/identitylite",
+        api_key=api_key,
+    )
 
 
 def test_validate_match_same_demographic_should_match(
