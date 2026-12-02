@@ -25,9 +25,6 @@ on:
     secrets:
       ORCHESTRATE_API_KEY:
         required: true
-      ORCHESTRATE_IDENTITY_API_KEY:
-        description: Legacy input for existing callers. Identity tests use ORCHESTRATE_API_KEY.
-        required: false
       ORCHESTRATE_IDENTITY_METRICS_KEY:
         required: false
       ORCHESTRATE_IDENTITY_URL:
