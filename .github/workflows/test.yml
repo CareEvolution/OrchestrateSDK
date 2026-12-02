@@ -79,7 +79,9 @@ jobs:
         run: npm run test
       - name: Run Local Hashing
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
-        run: docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+        run: |
+          docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:7002/ready
       - name: E2E Tests
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
         working-directory: typescript
@@ -127,7 +129,9 @@ jobs:
         run: poetry run black --check .
       - name: Run Local Hashing
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
-        run: docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+        run: |
+          docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:7002/ready
       - name: Test
         working-directory: python
         run: poetry run pytest -m "${{ (inputs.suite || 'default') }}"
