@@ -25,12 +25,13 @@ on:
     secrets:
       ORCHESTRATE_API_KEY:
         required: true
-      ORCHESTRATE_IDENTITY_API_KEY:
-        required: true
       ORCHESTRATE_IDENTITY_METRICS_KEY:
-        required: true
+        required: false
       ORCHESTRATE_IDENTITY_URL:
         required: true
+
+env:
+  ORCHESTRATE_TEST_STATELESS_IDENTITY_URL: https://api.careevolutionapi.com/identitylite
 
 jobs:
   typescript:
@@ -53,8 +54,7 @@ jobs:
             throw "ORCHESTRATE_API_KEY secret is required for this workflow."
           }
           "ORCHESTRATE_API_KEY=${{ secrets.ORCHESTRATE_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8
-          "ORCHESTRATE_IDENTITY_API_KEY=${{ secrets.ORCHESTRATE_IDENTITY_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
-          "ORCHESTRATE_IDENTITY_METRICS_KEY=${{ secrets.ORCHESTRATE_IDENTITY_METRICS_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
+          "ORCHESTRATE_IDENTITY_API_KEY=${{ secrets.ORCHESTRATE_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
           "ORCHESTRATE_IDENTITY_URL=${{ secrets.ORCHESTRATE_IDENTITY_URL }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
           "ORCHESTRATE_IDENTITY_LOCAL_HASHING_URL=http://127.0.0.1:7002" | Out-File -FilePath ./.env -Encoding utf8 -Append
       - name: Install dependencies
@@ -76,7 +76,9 @@ jobs:
         run: npm run test
       - name: Run Local Hashing
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
-        run: docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+        run: |
+          docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:7002/ready
       - name: E2E Tests
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
         working-directory: typescript
@@ -111,8 +113,7 @@ jobs:
             throw "ORCHESTRATE_API_KEY secret is required for this workflow."
           }
           "ORCHESTRATE_API_KEY=${{ secrets.ORCHESTRATE_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8
-          "ORCHESTRATE_IDENTITY_API_KEY=${{ secrets.ORCHESTRATE_IDENTITY_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
-          "ORCHESTRATE_IDENTITY_METRICS_KEY=${{ secrets.ORCHESTRATE_IDENTITY_METRICS_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
+          "ORCHESTRATE_IDENTITY_API_KEY=${{ secrets.ORCHESTRATE_API_KEY }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
           "ORCHESTRATE_IDENTITY_URL=${{ secrets.ORCHESTRATE_IDENTITY_URL }}" | Out-File -FilePath ./.env -Encoding utf8 -Append
           "ORCHESTRATE_IDENTITY_LOCAL_HASHING_URL=http://127.0.0.1:7002" | Out-File -FilePath ./.env -Encoding utf8 -Append
       - name: Copy Local README
@@ -125,7 +126,9 @@ jobs:
         run: poetry run black --check .
       - name: Run Local Hashing
         if: ${{ (inputs.suite || 'default') == 'e2e' }}
-        run: docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+        run: |
+          docker run -d -p 7002:7002 -e HASH__KEY=${{ secrets.TESTING_HASH_KEY }} --cap-drop ALL careevolution/bmpi-hashing-service:latest
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:7002/ready
       - name: Test
         working-directory: python
         run: poetry run pytest -m "${{ (inputs.suite || 'default') }}"
@@ -167,3 +170,10 @@ jobs:
       - name: Test
         working-directory: dotnet
         run: dotnet test OrchestrateSDK.DotNet.sln --configuration Release --no-build
+      - name: Live validateMatch tests
+        if: ${{ inputs.suite == 'e2e' }}
+        working-directory: dotnet
+        env:
+          ORCHESTRATE_IDENTITY_URL: ${{ env.ORCHESTRATE_TEST_STATELESS_IDENTITY_URL }}
+          ORCHESTRATE_IDENTITY_API_KEY: ${{ secrets.ORCHESTRATE_API_KEY }}
+        run: dotnet test OrchestrateSDK.DotNet.sln --configuration Release --no-build --filter "FullyQualifiedName~LiveIdentityApiTests.ValidateMatch"
