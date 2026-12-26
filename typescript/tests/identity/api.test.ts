@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { IdentityApi, Person } from "../../src/identity/api.js";
 import { Demographic } from "../../src/identity/demographic.js";
 import dotenv from "dotenv";
@@ -202,7 +202,7 @@ describe("Identity API", () => {
   });
 });
 
-describe("Identity Metrics API", () => {
+describe.skipIf(!process.env.ORCHESTRATE_IDENTITY_METRICS_KEY)("Identity Metrics API", () => {
   beforeAll(async () => {
     await createRandomRecord();
   });
@@ -232,8 +232,22 @@ describe("Identity Metrics API", () => {
 });
 
 describe("validateMatch", () => {
+  let statelessIdentityApi: IdentityApi;
+  beforeAll(() => {
+    const apiKey = process.env.ORCHESTRATE_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error("validateMatch requires ORCHESTRATE_API_KEY");
+    }
+    vi.stubEnv("ORCHESTRATE_IDENTITY_METRICS_KEY", undefined);
+    statelessIdentityApi = new IdentityApi({
+      url: process.env.ORCHESTRATE_TEST_STATELESS_IDENTITY_URL || "https://api.careevolutionapi.com/identitylite",
+      apiKey,
+    });
+  });
+  afterAll(() => vi.unstubAllEnvs());
+
   it("should match identical demographics", async () => {
-    const response = await identityApi.validateMatch(demographic, demographic);
+    const response = await statelessIdentityApi.validateMatch(demographic, demographic);
 
     expect(response.result).toBe("MATCH");
     expect(response.matchReason).toBeTruthy();
@@ -250,7 +264,7 @@ describe("validateMatch", () => {
     };
     const [first, second] = reverseRecords ? [otherDemographic, demographic] : [demographic, otherDemographic];
 
-    const response = await identityApi.validateMatch(first, second);
+    const response = await statelessIdentityApi.validateMatch(first, second);
 
     expect(response.result).toBe("NO_MATCH");
     expect(response.matchReason ?? null).toBeNull();
